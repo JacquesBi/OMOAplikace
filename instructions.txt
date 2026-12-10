@@ -1,0 +1,183 @@
+Vytvoř webovou aplikaci s využitím node.js dle následujících požadavků
+
+Základní analytické zadání aplikace
+Jakub Borůvka, Julie Křížková
+ 
+
+Úvod a rozsah aplikace
+Cílem navrhované webové aplikace je digitalizace a automatizace procesu schválení „žlutého oprávnění řidiče taxislužby“ na Dopravním úřadě podle navrženého TO-BE procesu.
+•	Integrace platební brány na Portál občana: Odstranění oddělené platby a ručního párování poplatku; cílem je zvýšit podíl žádostí zaplacených do 3 dnů ze 60 % na více než 90 % (resp. > 95 % při podání).
+•	Omezení smyčky doplňování žádosti: Zavedení pevné týdenní lhůty (7 dní) a maximálně 2 pokusů na doplnění žádosti, čímž se eliminují nekonečné cykly (z 1 % na 0 % žádostí s více než 2 koly kontrol).
+•	Souběžná kontrola podmínek a výpisu z Rejstříku trestů (RT): Automatizované vyžádání výpisu z RT paralelně s kontrolou věcných podmínek odborným referentem, což zkracuje čas kontroly z 1 hodiny na 30 minut a snižuje průměrnou průběžnou dobu z 20 na méně než 10 dní.
+Uživatelské role (aktéři):
+•	Žadatel (Občan): Podává a hradí žádost přes Portál občana, doplňuje podklady na základě výzvy a sleduje stav řízení.
+•	Pracovník podatelny: Kontroluje formální kompletnost zaplacených žádostí a v případě nedostatků odesílá výzvu k doplnění.
+•	Odborný referent: Kontroluje věcné podmínky pro udělení oprávnění, vyhodnocuje výpis z RT a vydává schvalující nebo zamítavé rozhodnutí.
+Katalog požadavků
+Požadavky jsou metodou MoSCoW a formulovány tak, aby byly jednoznačně testovatelné a provázané s konkrétními úkoly v TO-BE modelu.
+Funkční požadavky (FR)
+ID	Popis požadavku	Zdroj	Priorita (MoSCoW)	Vazba na úkol v TO-BE
+FR-01	Systém musí žadateli umožnit vyplnit a odeslat elektronický formulář žádosti o oprávnění řidiče taxislužby včetně nahrání povinných příloh (PDF/JPG do 10 MB) s validací povinných polí před odesláním	Analýza AS-IS, TO-BE	Must	Podání žádosti (Portál občana / Žadatel)
+FR-02	Systém musí žadatele v rámci podání žádosti přesměrovat na integrovanou platební bránu (platba kartou nebo QR platba s předvyplněnými údaji) k úhradě správního poplatku.	Analýza AS-IS (P1), TO-BE	Must	Platební brána (Portál občana)
+FR-03	Systém musí po potvrzení úhrady z platební brány automaticky spárovat platbu s žádostí a předat žádost do fronty podatelny Dopravního úřadu. Nezaplacená žádost nesmí být podatelně předána	Analýza AS-IS (P1), TO-BE	Must	Automaticky přijmout žádost → Obdržení žádosti
+FR-04	Systém musí pracovníkovi podatelny zobrazit frontu zaplacených žádostí a umožnit mu otevřít detail žádosti, zkontrolovat formální kompletnost údajů a označit žádost jako kompletní nebo nekompletní	TO-BE model	Must	Zkontrolovat kompletnost žádosti
+FR-05	Při označení žádosti jako nekompletní musí systém umožnit pracovníkovi podatelny vygenerovat a odeslat výzvu k doplnění s uvedením konkrétních nedostatků, automatickým nastavením lhůty 7 kalendářních dnů a inkrementací počítadla pokusů	Analýza AS-IS (P3), TO-BE	Must	Vyzvat k doplnění s lhůtou
+FR-06	Systém musí žadateli umožnit v aktivní 7denní lhůtě upravit/doplnit vrácenou žádost a znovu ji odeslat zpět do fronty podatelny (maximálně 2 pokusy)	TO-BE model	Must	Doplnit žádost → Obdržena doplněná žádost
+FR-07	Systém musí automaticky zastavit řízení a odeslat žadateli zamítavé rozhodnutí v okamžiku, kdy vyprší 7denní lhůta na doplnění nebo když ani po 2 pokusech o doplnění není žádost kompletní	Analýza AS-IS (P3), TO-BE	Must	Zastavit řízení pro nedoplnění žádosti
+FR-08	Ihned po potvrzení kompletnosti žádosti podatelnou musí systém automaticky elektronicky vyžádat výpis z Rejstříku trestů pro daného žadatele a po doručení jej připojit k detailu žádosti	Analýza AS-IS (P2), TO-BE	Must	Vyžádat výpis z rejstříku trestů → Obdržen výpis z RT
+FR-09	Systém musí odbornému referentovi zpřístupnit žádost k věcné kontrole podmínek (věk, platnost řidičského oprávnění, absence zákazu řízení) ihned po schválení podatelnou, tedy souběžně s čekáním na výpis z RT	Analýza AS-IS (P2), TO-BE	Must	Zkontrolovat podmínky pro udělení oprávnění
+FR-10	Systém musí odbornému referentovi umožnit schválit žádost (pouze pokud jsou splněny podmínky a dorazil kladný výpis z RT), automaticky vytvořit záznam v evidenci, vygenerovat podklad pro „žlutý průkaz řidiče taxislužby“ a odeslat informaci o schválení žadateli	T1, TO-BE model	Must	Schválit oprávnění a zaevidovat
+FR-11	Systém musí odbornému referentovi umožnit zamítnout žádost pro nesplnění podmínek s povinným uvedením odůvodnění a automaticky odeslat zamítavé rozhodnutí žadateli	T1, TO-BE model	Must	Zamítnout žádost
+FR-12	Systém musí žadateli v Portálu občana zobrazovat aktuální stav jeho žádosti v reálném čase (včetně případného odpočtu 7denní lhůty k doplnění a historie zpráv)	Analýza AS-IS (Ishikawa)	Should	Celý proces TO-BE (Portál občana)
+FR-13	Systém může vedoucímu úřadu poskytovat přehled metrik (průměrná průběžná doba, % žádostí zaplacených do 3 dnů, počet kol doplnění, čas kontroly referenta)	Analýza AS-IS (Metriky), TO-BE	Could	Měření a řízení procesu
+FR-14	Ruční párování hotovostních nebo složenkových plateb mimo platební bránu nebude v první verzi aplikace implementováno	TO-BE model (omezení rozsahu)	Won`t	Mimo rozsah TO-BE automatizace
+
+
+Nefunkční požadavky (NFR)
+ID	Kategorie	Popis požadavku (testovatelný)	Zdroj	Priorita MoSCoW	Vazba na TO-BE
+NFR-01	Výkon	Odezva uživatelského rozhraní (načtení formuláře, detailu žádosti a fronty) nesmí přesáhnout 2 sekundy pro 95 % požadavků při zátěži až 100 souběžných uživatelů.	Interní standard aplikace	Must	Všechny User Tasky
+NFR-02	Dostupnost	Dostupnost Portálu občana a úřednického rozhraní musí být minimálně 99,5 % v pracovních dnech (6:00–22:00)	Provozní požadavek úřadu	Must	Celý TO-BE proces
+NFR-03	Bezpečnost a role	Přihlášení žadatele probíhá přes Identitu občana (NIA). Přístup zaměstnanců úřadu je řízen přes RBAC s oddělenými právy pro role Pracovník podatelny a Odborný referent. Veškerá komunikace používá TLS 1.3 a citlivé údaje (rodné číslo, výpis z RT) jsou uloženy šifrovaně (AES-256)	Legislativa, bezpečnost	Must	Všechny pooly a lanes v TO-BE
+NFR-04	Auditovatelnost	Každá změna stavu žádosti, odeslání výzvy, přijetí platby a vydání rozhodnutí musí být zapsána do neměnného auditního logu s časovým razítkem (UTC+1) a ID uživatele/systému.	Správní řád, TO-BE metriky	Must	Měření průběžné doby a kontrola lhůt
+NFR-05	Spolehlivost integrací	Při dočasném výpadku externí služby (Platební brána, Rejstřík trestů) provede systém automaticky až 3 opakované pokusy (retry s odstupem 1, 5 a 15 min) a při trvalém selhání vygeneruje chybový záznam pro administrátora	Architektura TO-BE	Should	Servise Tasky (platba, rejtřík trestů)
+NFR-06	Použitelnost	Klientská část na Portálu občana musí splňovat standard přístupnosti WCAG 2.1 (úroveň AA) a být responzivní pro mobilní zařízení (od šířky 360 px)	Standard veřejné správy	Should	Úkoly žadatele v TO-BE
+
+Případy užití (Use Cases)
+•	UC-01. Podání a úhrada žádosti o oprávnění řidiče taxislužby
+-	Primární aktér: Žadatel (občan)
+-	Vazba na TO-BE úkol: Odeslat žádost + úhrada správního poplatku na Portálu občana
+-	Vstupní podmínky: Žadatel je přihlášen na Portálu občana a nemá aktivní rozpracovanou žádost stejného typu
+Hlavní scénář:
+1.	 Žadatel otevře formulář pro vydání oprávnění řidiče taxislužby.
+2.	  Systém předvyplní základní identifikační údaje z profilu občana; žadatel doplní údaje o řidičském oprávnění a nahraje požadované přílohy.
+3.	 Žadatel potvrdí odeslání žádosti; systém zvaliduje povinná pole.
+4.	  Systém zobrazí rekapitulaci správního poplatku a přesměruje žadatele na integrovanou platební bránu.
+5.	 Žadatel uhradí poplatek (kartou nebo QR platbou).
+6.	  Platební brána potvrdí úspěšnou platbu, systém platbu automaticky spáruje s žádostí, přidělí číslo jednací a předá žádost do fronty podatelny.
+7.	  Systém zobrazí žadateli potvrzení o podání a změní stav žádosti na Přijata podatelnou.
+Alternativní a chybové scénáře:
+-	Nevyplněná povinná pole: Systém zvýrazní chybná pole a nepustí žadatele k platbě.
+-	Platba zamítnuta nebo zrušena žadatelem: Žádost zůstane ve stavu Čeká na platbu, nepředá se podatelně a žadatel dostane možnost platbu opakovat.
+Výstupní podmínky: V systému existuje zaplacená žádost s přiřazenou platbou zařazená do fronty podatelny.
+
+•	UC-02. Kontrola kompletnosti žádosti a výzva k doplnění
+-	 Primární aktér: Pracovník podatelny
+-	Vazba na TO-BE úkol: Zkontrolovat kompletnost žádosti, Vyzvat k doplnění s lhůtou
+-	Vazba na požadavky: FR-04, FR-05, FR-07, FR-08, NFR-04
+-	 Vstupní podmínky: Pracovník podatelny je přihlášen s rolí Pracovník podatelny. Ve frontě existuje žádost ve stavu Přijata podatelnou (případně vrácená po doplnění).
+ Hlavní scénář (kompletní žádost):
+1.	Pracovník podatelny vybere žádost z fronty a otevře její detail.
+2.	Zkontroluje formální úplnost formuláře, čitelnost příloh a potvrzení o spárované platbě.
+3.	Pracovník klikne na tlačítko Potvrdit kompletnost.
+4.	Systém změní stav žádosti na V posouzení, předá ji do fronty odborného referenta a současně automaticky spustí dotaz na výpis z Rejstříku trestů (ST-04).
+ Alternativní scénáře:
+-	 Žádost není kompletní a počet předchozích pokusů o doplnění je < 2: Pracovník zvolí Vyzvat k doplnění, vybere/popíše chybějící položky a potvrdí odeslání. Systém zvýší počítadlo pokusů o 1, nastaví lhůtu aktuální čas + 7 dní, změní stav na Čeká na doplnění a odešle žadateli notifikaci s výzvou.
+-	. Žádost není kompletní a již proběhly 2 pokusy o doplnění: Systém zablokuje možnost poslat další výzvu a spustí automatické zastavení řízení pro nedoplnění žádosti (stav Zamítnuta – nedoplnění) a odešle rozhodnutí žadateli.
+Výstupní podmínky: Žádost je buď předána odbornému referentovi (s běžícím dotazem na RT), vrácena žadateli k doplnění s 7denní lhůtou, nebo zastavena pro vyčerpání pokusů.
+•	UC-03. Doplnění neúplné žádosti žadatelem
+-	 Primární aktér: Žadatel (Občan)
+-	Vazba na TO-BE úkol: Doplnit žádost → Obdržena doplněná žádost
+-	Vazba na požadavky: FR-06, FR-07, FR-12
+-	Vstupní podmínky: Žádost je ve stavu Čeká na doplnění, nevypršela 7denní lhůta a počet pokusů nepřekročil limit 2.
+Hlavní scénář:
+1.	Žadatel obdrží notifikaci o výzvě k doplnění a přihlásí se do Portálu občana.
+2.	Otevře detail žádosti, kde vidí seznam nedostatků od podatelny, číslo pokusu (1/2 nebo 2/2) a zbývající čas do konce 7denní lhůty.
+3.	Žadatel opraví údaje nebo nahraje chybějící přílohy a klikne na Odeslat doplnění.
+4.	Systém zvaliduje vstupy, ukončí běžící odpočet lhůty, změní stav žádosti zpět na Přijata podatelnou a zařadí ji zpět do fronty podatelny ke kontrole.
+Alternativní scénáře:
+-	. Žadatel otevře žádost až po uplynutí 7denní lhůty: Formulář je uzamčen pouze pro čtení; žádost je již automaticky ve stavu Zamítnuta – nedoplnění a žadatel si může stáhnout vyrozumění o zastavení řízení.
+Výstupní podmínky: Doplněná žádost je připravena ke kontrolnímu kolu na podatelně.
+•	UC-04. Kontrola podmínek a rozhodnutí o udělení oprávnění
+-	 Primární aktér: Odborný referent
+-	Vazba na TO-BE úkol: Zkontrolovat podmínky pro udělení oprávnění, Schválit oprávnění a zaevidovat, Zamítnout žádost
+-	Vazba na požadavky: FR-08, FR-09, FR-10, FR-11, NFR-03, NFR-04
+-	Vstupní podmínky: Uživatel je přihlášen s rolí Odborný referent. Žádost je ve stavu V posouzení.
+Hlavní scénář (schválení):
+1.	Odborný referent otevře žádost ze své fronty.
+2.	Referent provede kontrolu zákonných podmínek (věk žadatele, platnost řidičského oprávnění, absence zákazu činnosti) a zaznamená výsledek do kontrolního checklistu v aplikaci (tento krok může dokončit ještě před doručením výpisu z RT).
+3.	Jakmile systém obdrží výpis z Rejstříku trestů (ST-04), zobrazí jej u žádosti a odemkne tlačítka finálního rozhodnutí.
+4.	Referent ověří bezúhonnost a klikne na Schválit oprávnění a zaevidovat.
+5.	Systém změní stav žádosti na Schválena, automaticky zapíše záznam do evidence řidičů taxislužby, vygeneruje „žlutý průkaz řidiče taxislužby“ (PDF/tisková sestava) a odešle žadateli oznámení o schválení.
+Alternativní scénáře:
+-	Výpis z RT ještě nedorazil: Referent může uložit rozpracovaný checklist kontroly podmínek, ale tlačítko Schválit oprávnění zůstává neaktivní s informací „Čeká se na výpis z Rejstříku trestů“.
+-	Žadatel nesplňuje podmínky (nebo není bezúhonný dle RT): Referent klikne na Zamítnout žádost, povinně vybere/vyplní důvod zamítnutí a potvrdí. Systém změní stav na Zamítnuta – podmínky, vygeneruje zamítavé rozhodnutí a odešle jej žadateli.
+Výstupní podmínky: Řízení je ukončeno finálním rozhodnutím; při schválení je průkaz evidován v registru a žadatel je informován
+
+Trasovací matice (TO-BE – Požadavek – Use Case/ Service Task)
+Úkol / událost v TO-BE modelu
+	Navázané požadavky	Use Case / Service Task
+Odeslat žádost + Platební brána (Portál občana)	FR-01, FR-02, FR-12, NFR-03, NFR-06	UC-01, ST-01
+Automaticky přijmout žádost → Obdržení žádosti	FR-03, NFR-04, NFR-05	ST-01, ST-02
+Zkontrolovat kompletnost žádosti	FR-04, NFR-01, NFR-03	UC-02
+Vyzvat k doplnění s lhůtou	FR-05, NFR-04	UC-02
+Doplnit žádost → Obdržena doplněná žádost	FR-06, FR-12	UC-03
+Uplynula týdenní lhůta / 2 pokusy → Zastavit řízení	FR-07, NFR-04	UC-02, ST-03
+Vyžádat výpis z RT → Obdržen výpis z RT	FR-08, NFR-03, NFR-05	ST-04
+Zkontrolovat podmínky pro udělení oprávnění	FR-09, NFR-01, NFR-03	UC-04
+Schválit oprávnění a zaevidovat	FR-10, NFR-04	UC-04, ST-05
+Zamítnout žádost	FR-11, NFR-04	UC-04, ST-05
+
+
+
+Přehled datových entit a jejich atributů
+Entita	Klíčové a datové typy	Popis entity
+Zadatel	id_zadatele (UUID, PK), jmeno (VARCHAR), prijmeni (VARCHAR), rodne_cislo (VARCHAR, šifrováno), datum_narozeni (DATE), adresa (VARCHAR), email (VARCHAR), id_datove_schranky (VARCHAR, nullable), cislo_rp (VARCHAR), skupiny_rp (VARCHAR)	Údaje o občanovi žádajícím o oprávnění a jeho řidičském průkazu.
+Zadost	id_zadosti (UUID, PK), id_zadatele (UUID, FK), cislo_jednaci (VARCHAR, UNIQUE), datum_podani (DATETIME), stav (ENUM: Rozpracovana, Ceka_na_platbu, Prijata_podatelnou, Ceka_na_doplneni, V_posouzeni, Schvalena, Zamitnuta_nedoplneni, Zamitnuta_podminky), pocet_kol_doplneni (INT, výchozí 0, max 2), lhuta_doplneni_do (DATETIME, nullable), podminky_splneny (BOOLEAN, nullable), duvod_zamitnuti (TEXT, nullable), datum_rozhodnuti (DATETIME, nullable), id_podatelny_uzivatel (UUID, FK), id_referent_uzivatel (UUID, FK)	Centrální entita reprezentující jedno správní řízení od podání po rozhodnutí.
+Platba	id_platby (UUID, PK), id_zadosti (UUID, FK), castka (DECIMAL(10,2)), variabilni_symbol (VARCHAR), zpusob_platby (ENUM: Karta, QR_prevod), stav_platby (ENUM: Cekajici, Uhrazena, Zamitnuta), externi_id_transakce (VARCHAR), datum_uhrady (DATETIME, nullable)	Záznam o správním poplatku a jeho automatickém spárování s žádostí.
+VyzvaKDoplneni	id_vyzvy (UUID, PK), id_zadosti (UUID, FK), cislo_pokusu (INT: 1 nebo 2), popis_nedostatku (TEXT), datum_odeslani (DATETIME), termin_do (DATETIME), stav_vyzvy (ENUM: Aktivni, Splnena, Expirovana)	Evidence jednotlivých výzev k doplnění a sledování 7denní lhůty.
+VypisRejtrikuTrestu	id_vypisu (UUID, PK), id_zadosti (UUID, FK), externi_id_dotazu (VARCHAR), datum_vyzadani (DATETIME), datum_doruceni (DATETIME, nullable), stav_dotazu (ENUM: Odeslan, Dorucen, Chyba), je_bezuhonny (BOOLEAN, nullable), soubor_pdf_cesta (VARCHAR, šifrováno)	Automaticky vyžádaný a doručený výpis z Rejstříku trestů
+OpravneniTaxisluzby	id_opravneni (UUID, PK), id_zadosti (UUID, FK), id_zadatele (UUID, FK), cislo_prukazu (VARCHAR, UNIQUE), datum_vydani (DATE), platnost_do (DATE), stav_prukazu (ENUM: Platny, Neplatny, Odebrany), zapsano_v_evidenci (BOOLEAN)	Vydané „žluté oprávnění řidiče taxislužby“ a vazba na záznam v evidenci
+UzivatelUradu	id_uzivatele (UUID, PK), jmeno (VARCHAR), prijmeni (VARCHAR), login (VARCHAR, UNIQUE), role (ENUM: Pracovnik_podatelny, Odborny_referent, Admin), aktivni (BOOLEAN)	Interní uživatelé Dopravního úřadu s řízením přístupu dle rolí (RBAC).
+AuditniLog	id_logu (UUID, PK), id_zadosti (UUID, FK), id_aktere (VARCHAR), akce (VARCHAR), puvodni_stav (VARCHAR), novy_stav (VARCHAR), casove_razitko (DATETIME)	Neměnná historie všech událostí pro správní kontrolu a výpočet metrik.
+
+Hlavní vztahy mezi entitami:
+-	Zadatel 1 : N Zadost (jeden občan může v čase podat více žádostí).
+-	 Zadost 1 : 1 Platba (každá podaná žádost má jednu finální spárovanou platbu; případné neúspěšné pokusy mohou být 1 : N).
+-	 Zadost 1 : N VyzvaKDoplneni (maximálně 2 výzvy na jednu žádost).
+-	Zadost 1 : 1 VypisRejstrikuTrestu (ke každé kompletní žádosti se vyžádá jeden výpis z RT).
+-	  Zadost 1 : 0..1 OpravneniTaxisluzby (vzniká pouze při schválení žádosti).
+-	Zadost 1 : N AuditniLog (každá změna v životním cyklu žádosti generuje záznam)
+Popis automatických kroků a rozhraní pro Servise Tasky
+ID	Název Service Tasku (vazba na TO-BE)	Spouštěč (Trigger)	Rozhraní a komunikace	Vstupy / Výstupy a zpracování chyb
+ST-01	Zpracování a párování platby (Platební brána – Portál občana)	Kliknutí na Zaplatit v UC-01	Externí REST API (JSON/HTTPS) + asynchronní Webhook: POST /ext/pay/v1/init, Webhook POST /api/v1/payments/webhook (ověřeno HMAC podpisem)	Vstup: id_zadosti, castka, variabilni_symbol. Výstup: stav PAID / FAILED, externi_id_transakce, datum_uhrady. Chyba: Při FAILED nebo timeoutu se žádost nepředá úřadu a žadatel může platbu opakovat.
+ST-02	Automatické předání žádosti podatelně (Automaticky přijmout žádost → Obdržení žádosti)	Potvrzení stavu PAID ze ST-01	Interní REST API / fronta zpráv (Message Queue): POST /api/v1/office/intake	Vstup: Kompletní JSON žádosti + ID spárované platby. Výstup: Přidělené cislo_jednaci, stav Prijata_podatelnou, zápis časového razítka do AuditniLog. Chyba: Fronta zaručuje doručení (at-least-once delivery) s idempotencí dle id_zadosti.
+ST-03	Hlídání 7denní lhůty a počtu pokusů o doplnění (Uplynula týdenní lhůta / 2 pokusy → Zastavit řízení)	Časový plánovač (Cron každých 15 min) + událost při 2. neúspěšném doplnění	Interní job + Notifikační API POST /api/v1/notifications/send	Vstup: Žádosti ve stavu Ceka_na_doplneni s lhuta_doplneni_do < NOW() nebo žádosti označené jako nekompletní při pocet_kol_doplneni == 2. Výstup: Stav Zamitnuta_nedoplneni, vygenerování PDF usnesení o zastavení řízení a odeslání žadateli
+ST-04	Vyžádání a příjem výpisu z Rejstříku trestů (Vyžádat výpis z RT → Obdržen výpis z RT)	Potvrzení kompletnosti žádosti podatelnou (UC-02	Externí asynchronní REST/SOAP API (ISVS / eGSB): POST /ext/rt/v1/request, Callback POST /api/v1/rt/callback	Vstup: Šifrované rodne_cislo, jmeno, prijmeni, datum_narozeni, cislo_jednaci. Výstup: je_bezuhonny (bool) + podepsaný PDF výpis připojený k žádosti. Chyba: 3× automatický retry (1, 5, 15 min); pokud výpis nedorazí do 24 h, upozornění referenta a administrátora.
+ST-05	Zápis do evidence, generování průkazu a notifikace (Schválit oprávnění a zaevidovat / Zamítnout žádost)	Finální rozhodnutí odborného referenta (UC-04)	Externí REST API Evidence taxislužby (POST /ext/taxi-registry/v1/licenses) + ISDS (Datové schránky) / e-mail brána (POST /api/v1/notifications/send)	Vstup: Údaje žadatele, id_zadosti, výsledek rozhodnutí. Výstup: Při schválení vytvořený záznam v registru + PDF podklad pro žlutý průkaz; při zamítnutí PDF rozhodnutí s odůvodněním; doručení zprávy žadateli. Chyba: Transakční zpracování + retry fronta pro doručení notifikace.
+
+
+Akceptační kritéria
+Kritéria jsou zapsána ve formátu Given – When – Then pro přímou využitelnost při testování aplikace a akceptaci prototypu. 
+•	AC-01 – Automatické předání zaplacené žádosti (FR-02, FR-03, UC-01):
+-	Given žadatel vyplnil všechna povinná pole žádosti na Portálu občana,
+-	When úspěšně uhradí správní poplatek přes platební bránu a brána vrátí potvrzení PAID,
+-	Then systém do 30 sekund automaticky spáruje platbu s žádostí, přidělí číslo jednací a zobrazí žádost ve frontě podatelny ve stavu Přijata podatelnou.
+•	AC-02 – Blokace nezaplacené žádosti (FR-02, FR-03, UC-01):
+-	Given žadatel odeslal formulář a byl přesměrován na platební bránu,
+-	When platbu zruší nebo je platba zamítnuta (FAILED),
+-	Then žádost zůstane ve stavu Čeká na platbu a nesmí se objevit ve frontě podatelny Dopravního úřadu.
+•	AC-03 – Výzva k doplnění a úspěšné doplnění v termínu (FR-05, FR-06, UC-02, UC-03):
+-	Given žádost je u podatelny s počtem pokusů 0 a pracovník ji označí jako nekompletní,
+-	When odešle výzvu k doplnění s popisem nedostatků a žadatel ji do 7 kalendářních dnů doplní a znovu odešle,
+-	Then systém eviduje pocet_kol_doplneni = 1, zastaví odpočet lhůty a vrátí žádost do fronty podatelny.
+•	AC-04 – Automatické zastavení po vypršení 7denní lhůty (FR-07, ST-03):
+-	Given žádost je ve stavu Čeká na doplnění a od odeslání výzvy uplynulo více než 7 kalendářních dnů bez reakce žadatele,
+-	When proběhne plánovaná kontrola lhůt (ST-03),
+-	Then systém automaticky změní stav na Zamítnuta – nedoplnění, uzamkne formulář pro úpravy a odešle žadateli oznámení o zastavení řízení.
+•	AC-05 – Dodržení limitu max. 2 pokusů o doplnění (FR-05, FR-07, UC-02):
+-	Given žádost má již pocet_kol_doplneni = 2 a byla podruhé doplněna žadatelem,
+-	When pracovník podatelny vyhodnotí žádost jako stále nekompletní,
+-	Then systém neumožní odeslat 3. výzvu k doplnění, automaticky zastaví řízení (stav Zamítnuta – nedoplnění) a odešle žadateli zamítavé rozhodnutí.
+•	AC-06 – Souběžná kontrola podmínek a dotaz na Rejstřík trestů (FR-08, FR-09, UC-04, ST-04):
+-	Given pracovník podatelny potvrdí kompletnost žádosti,
+-	When žádost přejde do stavu V posouzení,
+-	Then systém ihned automaticky odešle dotaz na výpis z RT a současně umožní odbornému referentovi otevřít žádost a zkontrolovat věcné podmínky, aniž by musel čekat na odpověď z RT.
+•	AC-07 – Finální schválení vs. blokace bez výpisu z RT (FR-10, FR-11, UC-04, ST-05):
+-	Given odborný referent vyhodnotil věcné podmínky jako splněné,
+-	When výpis z RT ještě nedorazil, tlačítko Schválit oprávnění je neaktivní; When výpis z RT dorazí s hodnotou je_bezuhonny = true a referent klikne na Schválit,
+-	Then systém vytvoří záznam v entitě OpravneniTaxisluzby, odešle zápis do evidence, vygeneruje PDF žlutého průkazu a doručí žadateli potvrzení o schválení.
+•	AC-08 – Oddělení rolí a rychlost odezvy (NFR-01, NFR-03):
+-	Given uživatel je přihlášen s rolí Pracovník podatelny,
+-	When se pokusí otevřít nebo vyvolat akci Schválit oprávnění / Zamítnout žádost,
+-	Then systém přístup zamítne (HTTP 403) a běžné načtení detailu žádosti proběhne pod 2 sekundy
+
